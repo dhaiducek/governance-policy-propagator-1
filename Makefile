@@ -37,6 +37,11 @@ export COVERAGE_MIN ?= 70
 IMG ?= $(shell cat COMPONENT_NAME 2> /dev/null)
 REGISTRY ?= quay.io/open-cluster-management
 TAG ?= latest
+# Only amd64 and arm64 select a target platform. Any other value, including an
+# unrelated PLATFORM from the environment, builds for the host.
+ifeq ($(filter amd64 arm64,$(PLATFORM)),)
+  override PLATFORM :=
+endif
 
 # Fix sed issues on mac by using GSED
 SED = sed
@@ -111,7 +116,7 @@ build:
 
 .PHONY: build-images
 build-images:
-	@docker build -t ${IMAGE_NAME_AND_VERSION} -f build/Dockerfile .
+	@docker build $(if $(PLATFORM),--platform linux/$(PLATFORM),) -t ${IMAGE_NAME_AND_VERSION} -f build/Dockerfile .
 	@docker tag ${IMAGE_NAME_AND_VERSION} $(REGISTRY)/$(IMG):$(TAG)
 
 .PHONY: run
